@@ -1,7 +1,11 @@
 from modelo2 import *
 import json, math, warnings; warnings.filterwarnings("ignore")
+import os
+CUR=int(open("cache/season.txt").read()) if os.path.exists("cache/season.txt") else int(g.season.max())
+HB="cache/history_base.json"; hbase=json.load(open(HB)) if os.path.exists(HB) else []
+done_s={x["s"] for x in hbase}; SEAS=[S for S in range(2021,CUR+1) if S==CUR or S not in done_s]
 rows=[]
-for S in [2021,2022,2023,2024,2025,2026]:
+for S in SEAS:
     te=(g.season==S)&g.result.notna()&g.spread_line.notna(); pr={}
     for tgt,line in [("result","spread_line"),("total","total_line")]:
         Xr=X.copy(); Xr["mkt"]=g[line]; cs=cols(tgt,"qi")+["mkt"]; tr=(g.season<S)&g.result.notna()&g[line].notna()
@@ -30,4 +34,7 @@ for S in sorted(H.season.unique()):
         p=p[p.pos!="QB"].copy(); p["tp"]=p.td_lambda.map(tdp)
         for gid,gp in p.groupby("game_id"): td[gid]=[[r.name,r.team,round(r.tp,3),int(r.player_id in scored)] for r in gp.sort_values("tp",ascending=False).head(3).itertuples()]
 out=[{"id":r.game_id,"s":int(r.season),"w":int(r.week),"po":r.game_type!="REG","h":r.home_team,"a":r.away_team,"hs":int(r.home_score),"as":int(r.away_score),"sl":float(r.spread_line),"tl":float(r.total_line),"m":round(float(r.m),2),"t":round(float(r.t),2),"td":td.get(r.game_id,[]),"sc":SC.get(r.game_id,[])} for r in H.itertuples()]
-json.dump(out,open("history.json","w"),ensure_ascii=False,separators=(",",":")); print("history ok",len(out))
+nb=[x for x in out if x["s"]<CUR]
+if nb: hbase=[x for x in hbase if x["s"] not in {y["s"] for y in nb}]+nb; json.dump(hbase,open(HB,"w"),ensure_ascii=False,separators=(",",":"))
+allh=[x for x in hbase if x["s"]<CUR]+[x for x in out if x["s"]==CUR]
+json.dump(allh,open("history.json","w"),ensure_ascii=False,separators=(",",":")); print("history ok",len(allh),"(calculadas:",SEAS,")")
