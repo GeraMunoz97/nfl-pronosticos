@@ -28,6 +28,7 @@ jobs:
         run: |
           git config user.name "actualizador-nfl"
           git config user.email "actions@github.com"
-          git add state docs cache
+          git add state docs
+          if [ -d cache ]; then git add -f cache; fi
           git commit -m "Actualizacion manual $(date -u +'%Y-%m-%d %H:%M UTC')" || echo "Sin cambios"
           git push
