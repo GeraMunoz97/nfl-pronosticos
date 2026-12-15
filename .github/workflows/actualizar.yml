@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -28,6 +28,6 @@ jobs:
         run: |
           git config user.name "actualizador-nfl"
           git config user.email "actions@github.com"
-          git add state docs
+          git add state docs cache
           git commit -m "Actualizacion manual $(date -u +'%Y-%m-%d %H:%M UTC')" || echo "Sin cambios"
           git push
