@@ -1,5 +1,5 @@
 # Pronostico automatico de viento por estadio (Open-Meteo: gratuito, sin clave)
-import json, urllib.request, pandas as pd
+import json, urllib.request, time, pandas as pd
 from guard import started
 STAD={"ARI":(33.5276,-112.2626,"retr"),"ATL":(33.7554,-84.4008,"retr"),"BAL":(39.2780,-76.6227,"out"),"BUF":(42.7738,-78.7870,"out"),"CAR":(35.2258,-80.8528,"out"),
 "CHI":(41.8623,-87.6167,"out"),"CIN":(39.0955,-84.5161,"out"),"CLE":(41.5061,-81.6995,"out"),"DAL":(32.7473,-97.0945,"retr"),"DEN":(39.7439,-105.0201,"out"),
@@ -21,8 +21,16 @@ for r in wk.itertuples():
     if (k-pd.Timestamp.now(tz="UTC")).days>6: continue          # el pronostico solo es util a pocos dias
     url=(f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&hourly=wind_speed_10m&wind_speed_unit=mph&timezone=UTC"
          f"&start_date={k.strftime('%Y-%m-%d')}&end_date={k.strftime('%Y-%m-%d')}")
+    d=None
+    for intento in range(3):                       # reintenta si el servicio pide esperar
+        try: d=json.load(urllib.request.urlopen(url,timeout=20)); break
+        except Exception as e:
+            if "429" in str(e): time.sleep(5*(intento+1)); continue
+            print("sin pronostico",r.game_id,e); break
+    time.sleep(1)
+    if d is None: print("sin pronostico",r.game_id,"(servicio saturado)"); continue
     try:
-        d=json.load(urllib.request.urlopen(url,timeout=20)); h=d["hourly"]
+        h=d["hourly"]
         i=min(range(len(h["time"])),key=lambda j:abs(pd.Timestamp(h["time"][j]).tz_localize("UTC")-k))
         wind[r.game_id]=round(float(h["wind_speed_10m"][i]),1); print("viento",r.game_id,wind[r.game_id],"mph")
     except Exception as e: print("sin pronostico",r.game_id,e)

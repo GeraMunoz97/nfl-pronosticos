@@ -35,9 +35,11 @@ it=pd.read_parquet("inj_team.parquet")
 for s in ["home","away"]:
     g=g.merge(it.rename(columns={"team":f"{s}_team","w_off":f"{s}_injo","w_def":f"{s}_injd"}),on=["season","week",f"{s}_team"],how="left"); g[[f"{s}_injo",f"{s}_injd"]]=g[[f"{s}_injo",f"{s}_injd"]].fillna(0)
 if os.path.exists("state/roof.json"):
-    RF=json.load(open("state/roof.json")); mm=g.game_id.isin(RF.keys()); g.loc[mm,"roof"]=g.loc[mm,"game_id"].map(RF)
+    RF=json.load(open("state/roof.json")); mm=g.game_id.isin(list(RF.keys()))
+    if mm.any(): g["roof"]=g["roof"].astype(object); g.loc[mm,"roof"]=g.loc[mm,"game_id"].map(RF).astype(object)
 if os.path.exists("state/wind.json"):
-    W=json.load(open("state/wind.json")); m=g.result.isna()&g.game_id.isin(W.keys()); g.loc[m,"wind"]=g.loc[m,"game_id"].map(W)
+    W={k:float(v) for k,v in json.load(open("state/wind.json")).items() if v is not None}; m=g.result.isna()&g.game_id.isin(list(W.keys()))
+    if m.any(): g["wind"]=pd.to_numeric(g["wind"],errors="coerce"); g.loc[m,"wind"]=g.loc[m,"game_id"].map(W).astype(float)
 X=pd.DataFrame(index=g.index)
 for c in rc: X["d_"+c]=g["h_"+c]-g["a_"+c]; X["s_"+c]=g["h_"+c]+g["a_"+c]
 X["b_rest"]=(g.home_rest-g.away_rest).clip(-7,7); X["b_neutral"]=(g.location=="Neutral").astype(int); X["b_div"]=g.div_game; X["b_indoor"]=g.roof.isin(["dome","closed"]).astype(int)

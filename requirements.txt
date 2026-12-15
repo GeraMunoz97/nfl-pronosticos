@@ -1,6 +1,6 @@
 nflreadpy
 polars
-pandas
+pandas>=2.2,<3
 pyarrow
 numpy
 scipy
